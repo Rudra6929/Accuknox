@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cloud Posture Dashboard</title>
+<style>
+  :root {
+    --bg:#0f1419; --surface:#1a2129; --surface-2:#222c36; --border:#2d3a47;
+    --text:#e6edf3; --text-dim:#8b98a5; --accent:#4a9eff;
+    --critical:#f85149; --high:#ff8c42; --medium:#d4a72c; --low:#6e9fff;
+    --ok:#3fb950; --radius:8px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    background:var(--bg);color:var(--text);font-size:14px;line-height:1.5}
+
+  /* Top bar */
+  .topbar{display:flex;align-items:center;gap:16px;padding:14px 28px;
+    background:var(--surface);border-bottom:1px solid var(--border);
+    position:sticky;top:0;z-index:50}
+  .brand{font-weight:700;font-size:15px;display:flex;align-items:center;gap:8px}
+  .brand .dot{width:9px;height:9px;border-radius:50%;background:var(--accent)}
+  .topbar .spacer{flex:1}
+  .sync{font-size:12px;color:var(--text-dim)}
+  .sync .live{color:var(--ok)}
+
+  .main{padding:24px 28px;max-width:1500px;margin:0 auto}
+  .page-header{display:flex;align-items:flex-start;justify-content:space-between;
+    gap:16px;margin-bottom:20px;flex-wrap:wrap}
+  .page-header h1{font-size:22px;font-weight:600}
+  .page-header p{color:var(--text-dim);font-size:13px;margin-top:4px}
+
+  .btn{background:var(--surface-2);color:var(--text);border:1px solid var(--border);
+    padding:7px 14px;border-radius:6px;cursor:pointer;font-size:13px;
+    display:inline-flex;align-items:center;gap:6px;transition:all .15s;font-family:inherit}
+  .btn:hover{background:var(--border)}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:500}
+  .btn.primary:hover{background:#3a8ae8}
+  .btn.small{padding:4px 10px;font-size:12px}
+  .btn.ghost{background:transparent}
+  .btn.ghost:hover{background:var(--surface-2)}
+
+  /* Stat cards */
+  .stats{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:20px}
+  .stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    padding:14px 16px;cursor:pointer;transition:all .15s;position:relative;overflow:hidden}
+  .stat:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .stat.on{border-color:var(--accent);background:rgba(74,158,255,.08)}
+  .stat .label{color:var(--text-dim);font-size:11px;text-transform:uppercase;
+    letter-spacing:.6px;font-weight:600}
+  .stat .value{font-size:26px;font-weight:700;margin-top:4px;line-height:1.1}
+  .stat .sub{font-size:11px;color:var(--text-dim);margin-top:2px}
+  .stat.c .value{color:var(--critical)} .stat.h .value{color:var(--high)}
+  .stat.m .value{color:var(--medium)} .stat.l .value{color:var(--low)}
+  .stat.u .value{color:var(--accent)}
+
+  /* Filter bar */
+  .filterbar{background:var(--surface);border:1px solid var(--border);
+    border-radius:var(--radius);padding:12px 14px;margin-bottom:12px}
+  .filter-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .search{position:relative;flex:1;min-width:240px}
+  .search input{width:100%;background:var(--surface-2);border:1px solid var(--border);
+    color:var(--text);padding:8px 10px 8px 32px;border-radius:6px;font-size:13px;
+    outline:none;font-family:inherit}
+  .search input:focus{border-color:var(--accent)}
+  .search .icon{position:absolute;left:10px;top:50%;transform:translateY(-50%);
+    color:var(--text-dim);font-size:13px;pointer-events:none}
+  select{background:var(--surface-2);border:1px solid var(--border);color:var(--text);
+    padding:8px 10px;border-radius:6px;font-size:13px;outline:none;font-family:inherit;
+    cursor:pointer;min-width:140px}
+  select:focus{border-color:var(--accent)}
+
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center}
+  .chips:empty{display:none}
+  .chip{background:rgba(74,158,255,.12);border:1px solid rgba(74,158,255,.4);
+    color:var(--accent);border-radius:14px;padding:3px 10px;font-size:12px;
+    display:inline-flex;align-items:center;gap:6px}
+  .chip .x{cursor:pointer;font-size:14px;line-height:1;opacity:.8}
+  .chip .x:hover{opacity:1}
+  .chips .clear{font-size:12px;color:var(--text-dim);cursor:pointer;
+    margin-left:4px;text-decoration:underline}
+  .chips .clear:hover{color:var(--text)}
+
+  /* Toolbar */
+  .toolbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .toolbar .result-count{font-size:13px;color:var(--text-dim)}
+  .toolbar .result-count b{color:var(--text)}
+  .segmented{display:flex;background:var(--surface-2);border:1px solid var(--border);
+    border-radius:6px;padding:2px;gap:2px}
+  .segmented button{background:transparent;border:none;color:var(--text-dim);
+    padding:5px 11px;border-radius:4px;font-size:12px;cursor:pointer;font-family:inherit}
+  .segmented button:hover{color:var(--text)}
+  .segmented button.on{background:var(--border);color:var(--text);font-weight:500}
+  .toolbar .grow{flex:1}
+
+  /* Table */
+  .table-wrap{background:var(--surface);border:1px solid var(--border);
+    border-radius:var(--radius);overflow:hidden}
+  table{width:100%;border-collapse:collapse}
+  thead{background:var(--surface-2)}
+  th{text-align:left;padding:10px 14px;font-size:11px;font-weight:600;
+    color:var(--text-dim);text-transform:uppercase;letter-spacing:.5px;
+    border-bottom:1px solid var(--border);white-space:nowrap;user-select:none}
+  th.sortable{cursor:pointer}
+  th.sortable:hover{color:var(--text)}
+  th .arrow{opacity:.4;font-size:9px;margin-left:3px}
+  th.sorted .arrow{opacity:1;color:var(--accent)}
+  td{padding:11px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+  tbody tr.row{cursor:pointer;transition:background .1s}
+  tbody tr.row:hover{background:var(--surface-2)}
+  tbody tr.row.selected{background:rgba(74,158,255,.07)}
+  tbody tr:last-child td{border-bottom:none}
+
+  .check{width:15px;height:15px;accent-color:var(--accent);cursor:pointer;
+    display:block;margin:0}
+
+  .sev{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;
+    font-weight:700;text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
+  .sev.critical{background:rgba(248,81,73,.15);color:var(--critical)}
+  .sev.high{background:rgba(255,140,66,.15);color:var(--high)}
+  .sev.medium{background:rgba(212,167,44,.15);color:var(--medium)}
+  .sev.low{background:rgba(110,159,255,.15);color:var(--low)}
+
+  .finding-title{font-weight:500;line-height:1.35}
+  .finding-meta{font-size:11px;color:var(--text-dim);margin-top:2px}
+  .mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px}
+  .res{color:var(--text-dim);max-width:230px;overflow:hidden;text-overflow:ellipsis;
+    white-space:nowrap;display:block}
+  .cloud-tag{font-size:10px;padding:1px 6px;border-radius:4px;background:var(--surface-2);
+    color:var(--text-dim);border:1px solid var(--border);font-weight:600;
+    letter-spacing:.3px;white-space:nowrap}
+  .acct{font-size:12px;margin-left:6px}
+  .owner{font-size:12px}
+  .owner.unassigned{color:var(--accent);font-style:italic;font-weight:500}
+  .age{font-size:12px;color:var(--text-dim);white-space:nowrap}
+  .age.fresh{color:var(--high)}
+  .age.stale{color:var(--critical)}
+
+  /* Group header row */
+  tr.group-head{background:#161d25;cursor:pointer}
+  tr.group-head:hover{background:#1c242e}
+  tr.group-head td{padding:9px 14px;border-bottom:1px solid var(--border)}
+  .group-inner{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600}
+  .group-inner .caret{color:var(--text-dim);font-size:10px;width:10px;
+    display:inline-block;transition:transform .15s}
+  .group-inner .caret.open{transform:rotate(90deg)}
+  .group-inner .gcount{font-size:11px;font-weight:600;color:var(--text-dim);
+    background:var(--surface-2);border:1px solid var(--border);border-radius:10px;
+    padding:1px 8px}
+  .group-inner .gsev{display:flex;gap:3px;margin-left:auto}
+  .group-inner .gsev i{width:8px;height:8px;border-radius:50%;display:block}
+
+  /* Bulk bar */
+  .bulkbar{position:sticky;bottom:16px;margin:16px auto 0;width:fit-content;
+    background:var(--accent);color:#fff;border-radius:8px;padding:10px 16px;
+    display:flex;align-items:center;gap:14px;font-size:13px;font-weight:500;
+    box-shadow:0 8px 28px rgba(0,0,0,.45);z-index:40}
+  .bulkbar .btn{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.25);
+    color:#fff;font-weight:500}
+  .bulkbar .btn:hover{background:rgba(255,255,255,.26)}
+  .bulkbar .sep{width:1px;height:18px;background:rgba(255,255,255,.3)}
+  .bulkbar .close{cursor:pointer;opacity:.8;font-size:16px;line-height:1;padding:0 2px}
+  .bulkbar .close:hover{opacity:1}
+
+  /* Empty */
+  .empty{padding:60px 20px;text-align:center;color:var(--text-dim)}
+  .empty .big{font-size:34px;opacity:.35;margin-bottom:10px}
+  .empty .t{font-size:14px;color:var(--text);font-weight:500;margin-bottom:4px}
+  .empty .btn{margin-top:14px}
+
+  /* Drawer */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);opacity:0;
+    pointer-events:none;transition:opacity .2s;z-index:90}
+  .overlay.show{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;right:0;height:100vh;width:520px;max-width:92vw;
+    background:var(--surface);border-left:1px solid var(--border);
+    transform:translateX(100%);transition:transform .24s cubic-bezier(.4,0,.2,1);
+    z-index:100;display:flex;flex-direction:column}
+  .drawer.show{transform:translateX(0)}
+  .drawer-head{padding:18px 22px;border-bottom:1px solid var(--border);
+    display:flex;align-items:flex-start;gap:12px}
+  .drawer-head .body{flex:1;min-width:0}
+  .drawer-head h2{font-size:16px;font-weight:600;line-height:1.35;margin-top:8px}
+  .drawer-head .close-btn{background:transparent;border:none;color:var(--text-dim);
+    font-size:20px;cursor:pointer;line-height:1;padding:2px 6px;border-radius:4px}
+  .drawer-head .close-btn:hover{background:var(--surface-2);color:var(--text)}
+  .drawer-body{flex:1;overflow-y:auto;padding:20px 22px}
+  .drawer-foot{padding:14px 22px;border-top:1px solid var(--border);
+    display:flex;gap:8px;flex-wrap:wrap;background:var(--surface-2)}
+  .drawer-foot .btn{flex:1;justify-content:center;min-width:120px}
+
+  .sect{margin-bottom:22px}
+  .sect h4{font-size:11px;text-transform:uppercase;letter-spacing:.6px;
+    color:var(--text-dim);font-weight:600;margin-bottom:10px}
+  .kv{display:grid;grid-template-columns:110px 1fr;gap:9px 12px;font-size:13px}
+  .kv .k{color:var(--text-dim)}
+  .kv .v{word-break:break-word}
+  .kv .v.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+  .evidence{background:#0a0e13;border:1px solid var(--border);border-radius:6px;
+    padding:12px 14px;font-family:ui-monospace,Menlo,monospace;font-size:11.5px;
+    color:#a8b3bf;overflow-x:auto;line-height:1.65;white-space:pre}
+  .evidence .danger{color:var(--critical)}
+  .evidence .key{color:#79c0ff}
+  .evidence .str{color:#a5d6ff}
+  .evidence .okv{color:var(--ok)}
+  .rem-text{font-size:13px;color:var(--text-dim);line-height:1.7}
+  .note{font-size:12px;color:var(--text-dim);margin-top:10px;padding:10px 12px;
+    background:var(--surface-2);border-radius:6px;border-left:2px solid var(--border)}
+
+  /* Toast */
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--ok);color:#fff;
+    padding:12px 20px;border-radius:8px;font-size:13px;font-weight:500;
+    box-shadow:0 8px 24px rgba(0,0,0,.4);transform:translateY(120px);opacity:0;
+    transition:all .3s cubic-bezier(.4,0,.2,1);z-index:1000;max-width:380px}
+  .toast.show{transform:translateY(0);opacity:1}
+
+  @media(max-width:1200px){
+    .stats{grid-template-columns:repeat(3,1fr)}
+  }
+  @media(max-width:760px){
+    .main{padding:16px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .res{max-width:120px}
+    th:nth-child(6),td:nth-child(6){display:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand"><span class="dot"></span>CloudSec</div>
+  <div class="spacer"></div>
+  <div class="sync"><span class="live">●</span> Synced 2 min ago · 12 accounts</div>
+</div>
+
+<div class="main">
+  <div class="page-header">
+    <div>
+      <h1>Cloud Posture Dashboard</h1>
+      <p>Misconfigurations across AWS, Azure and GCP — one prioritized view.</p>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn" onclick="toast('Findings exported as CSV')">⤓ Export</button>
+      <button class="btn" onclick="toast('Re-scanning all accounts…')">↻ Refresh</button>
+    </div>
+  </div>
+
+  <!-- Stat cards: one-click filters -->
+  <div class="stats" id="stats"></div>
+
+  <!-- Filters -->
+  <div class="filterbar">
+    <div class="filter-row">
+      <div class="search">
+        <span class="icon">🔍</span>
+        <input id="q" placeholder="Search by finding, resource, account, or ID…" autocomplete="off">
+      </div>
+      <select id="fCloud">
+        <option value="">All clouds</option>
+        <option>AWS</option><option>Azure</option><option>GCP</option>
+      </select>
+      <select id="fAccount"><option value="">All accounts</option></select>
+      <select id="fSev">
+        <option value="">All severities</option>
+        <option value="critical">Critical</option>
+        <option value="high">High</option>
+        <option value="medium">Medium</option>
+        <option value="low">Low</option>
+      </select>
+      <select id="fOwner">
+        <option value="">Any owner</option>
+        <option value="__unowned">Unowned only</option>
+        <option value="__mine">Assigned to me</option>
+      </select>
+      <select id="fType">
+        <option value="">All finding types</option>
+        <option>Public exposure</option>
+        <option>Network</option>
+        <option>Encryption</option>
+        <option>IAM</option>
+        <option>Logging</option>
+        <option>Storage</option>
+      </select>
+    </div>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar">
+    <div class="result-count" id="resultCount"></div>
+    <div class="grow"></div>
+    <span style="font-size:12px;color:var(--text-dim)">Group by</span>
+    <div class="segmented" id="groupSeg">
+      <button data-g="none" class="on">None</button>
+      <button data-g="account">Account</button>
+      <button data-g="severity">Severity</button>
+      <button data-g="type">Type</button>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:38px"><input type="checkbox" class="check" id="selectAll"></th>
+          <th class="sortable" data-s="sev" style="width:96px">Severity<span class="arrow">▼</span></th>
+          <th class="sortable" data-s="title">Finding<span class="arrow">▼</span></th>
+          <th class="sortable" data-s="account">Account<span class="arrow">▼</span></th>
+          <th>Resource</th>
+          <th class="sortable" data-s="owner">Owner<span class="arrow">▼</span></th>
+          <th class="sortable" data-s="days">Age<span class="arrow">▼</span></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div id="empty" class="empty hidden">
+      <div class="big">✓</div>
+      <div class="t">No findings match these filters</div>
+      <div>Try widening your search or clearing a filter.</div>
+      <button class="btn" onclick="clearAll()">Clear all filters</button>
+    </div>
+  </div>
+
+  <div id="bulk" class="bulkbar hidden">
+    <span><span id="bulkCount">0</span> selected</span>
+    <div class="sep"></div>
+    <button class="btn small" onclick="bulkAction('assign')">👤 Assign owner</button>
+    <button class="btn small" onclick="bulkAction('suppress')">⊘ Suppress</button>
+    <button class="btn small" onclick="bulkAction('export')">⤓ Export</button>
+    <div class="sep"></div>
+    <span class="close" onclick="clearSelection()">✕</span>
+  </div>
+</div>
+
+<!-- Drawer -->
+<div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div class="body" id="dHead"></div>
+    <button class="close-btn" onclick="closeDrawer()">✕</button>
+  </div>
+  <div class="drawer-body" id="dBody"></div>
+  <div class="drawer-foot">
+    <button class="btn primary" onclick="toast('Assigned to you — owner notified')">👤 Assign to me</button>
+    <button class="btn" onclick="toast('Suppressed with note — audit entry written')">⊘ Suppress</button>
+  </div>
+</aside>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ======================= DATA ======================= */
+const ME = "you@acme.io";
+
+const findings = [
+  {id:"CSPM-1041",sev:"critical",type:"Public exposure",cloud:"AWS",account:"prod-web-01",
+   title:"S3 bucket allows public read",resource:"arn:aws:s3:::acme-customer-exports",
+   owner:"",days:3,bench:"CIS AWS 2.1.5",
+   desc:"Bucket policy grants s3:GetObject to Principal '*' with no restrictive condition, and object-level public access is not blocked.",
+   evidence:`{
+  "bucket": "acme-customer-exports",
+  "policy": {
+    "Statement": [{
+      "Effect": "Allow",
+      "Principal": <span class="danger">"*"</span>,
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::acme-customer-exports/*"
+    }]
+  },
+  "publicAccessBlock": {
+    "BlockPublicAcls": <span class="okv">true</span>,
+    "BlockPublicPolicy": <span class="danger">false</span>
+  }
+}`,
+   rem:"Apply public-access-block to the bucket and replace the wildcard Principal with the CDN role ARN."},
+
+  {id:"CSPM-1039",sev:"critical",type:"Network",cloud:"AWS",account:"prod-web-01",
+   title:"Security group open to 0.0.0.0/0 on port 22",resource:"sg-0a1b2c3d4e",
+   owner:"dana@acme.io",days:0,bench:"CIS AWS 5.2",
+   desc:"Inbound TCP/22 permitted from 0.0.0.0/0 and attached to two production instances.",
+   evidence:`{
+  "groupId": "sg-0a1b2c3d4e",
+  "ingress": [{
+    "IpProtocol": "tcp",
+    "FromPort": 22, "ToPort": 22,
+    "IpRanges": [{ "CidrIp": <span class="danger">"0.0.0.0/0"</span> }]
+  }],
+  "attachedTo": ["i-0abcd1234", "i-0efgh5678"]
+}`,
+   rem:"Restrict SSH to the bastion security group or corporate CIDR; prefer SSM Session Manager."},
+
+  {id:"CSPM-1044",sev:"critical",type:"Public exposure",cloud:"Azure",account:"az-prod-app",
+   title:"Storage container allows anonymous blob access",resource:"stacmeprodapp/blobs",
+   owner:"",days:1,bench:"CIS Azure 3.5",
+   desc:"Container-level anonymous read access is enabled, exposing uploaded documents.",
+   evidence:`{
+  "account": "stacmeprodapp",
+  "container": "blobs",
+  "publicAccess": <span class="danger">"Container"</span>,
+  "allowBlobPublicAccess": <span class="danger">true</span>
+}`,
+   rem:"Set container publicAccess to None and allowBlobPublicAccess to false; serve via CDN with signed URLs."},
+
+  {id:"CSPM-1036",sev:"high",type:"IAM",cloud:"AWS",account:"prod-identity",
+   title:"IAM user with console access lacking MFA",resource:"user:svc-deploy-legacy",
+   owner:"",days:12,bench:"CIS AWS 1.10",
+   desc:"User has a console password, no registered MFA device, and has not signed in for 90+ days.",
+   evidence:`{
+  "user": "svc-deploy-legacy",
+  "passwordLastUsed": "2024-08-02",
+  "mfaDevices": <span class="danger">[]</span>,
+  "attachedPolicies": [<span class="danger">"AdministratorAccess"</span>]
+}`,
+   rem:"Confirm the user is still needed. If not, disable console access and rotate keys."},
+
+  {id:"CSPM-1033",sev:"high",type:"Encryption",cloud:"AWS",account:"prod-data",
+   title:"RDS instance not encrypted at rest",resource:"db:acme-analytics-prod",
+   owner:"dana@acme.io",days:2,bench:"CIS AWS 2.3.1",
+   desc:"Storage encryption is disabled on a production PostgreSQL instance holding customer PII.",
+   evidence:`{
+  "dbInstanceIdentifier": "acme-analytics-prod",
+  "engine": "postgres",
+  "storageEncrypted": <span class="danger">false</span>
+}`,
+   rem:"Encryption requires a snapshot-restore into an encrypted copy; schedule a maintenance window."},
+
+  {id:"CSPM-1030",sev:"high",type:"IAM",cloud:"AWS",account:"prod-web-01",
+   title:"Overly permissive Lambda execution role",resource:"role:web-upload-handler",
+   owner:"",days:5,bench:"CIS AWS 1.16",
+   desc:"Execution role grants s3:* on * and iam:PassRole on *, far beyond the function's needs.",
+   evidence:`{
+  "role": "web-upload-handler",
+  "policy": [{
+    "Effect": "Allow",
+    "Action": "s3:<span class="danger">*</span>",
+    "Resource": <span class="danger">"*"</span>
+  },{
+    "Effect": "Allow",
+    "Action": "iam:PassRole",
+    "Resource": <span class="danger">"*"</span>
+  }]
+}`,
+   rem:"Scope S3 actions to the upload bucket and restrict PassRole to the one role the function needs."},
+
+  {id:"CSPM-1042",sev:"high",type:"Public exposure",cloud:"GCP",account:"gcp-ml-prod",
+   title:"GCS bucket grants allUsers read access",resource:"gs://acme-ml-models",
+   owner:"marcus@acme.io",days:4,bench:"CIS GCP 5.1",
+   desc:"Bucket IAM binding grants roles/storage.objectViewer to allUsers.",
+   evidence:`{
+  "bucket": "acme-ml-models",
+  "iamBindings": [{
+    "role": "roles/storage.objectViewer",
+    "members": [<span class="danger">"allUsers"</span>]
+  }]
+}`,
+   rem:"Remove the allUsers binding and serve model artifacts through a signed-URL service."},
+
+  {id:"CSPM-1037",sev:"high",type:"Network",cloud:"Azure",account:"az-prod-app",
+   title:"NSG allows inbound RDP from the internet",resource:"nsg-prod-app-01",
+   owner:"dana@acme.io",days:7,bench:"CIS Azure 6.1",
+   desc:"Inbound TCP/3389 permitted from source 'Any' on a production network security group.",
+   evidence:`{
+  "nsg": "nsg-prod-app-01",
+  "rule": "Allow-RDP-Any",
+  "sourceAddressPrefix": <span class="danger">"*"</span>,
+  "destinationPortRange": "3389"
+}`,
+   rem:"Restrict RDP to the jump-host subnet or replace with Azure Bastion."},
+
+  {id:"CSPM-1035",sev:"high",type:"Encryption",cloud:"GCP",account:"gcp-analytics",
+   title:"BigQuery dataset not using customer-managed keys",resource:"dataset:acme_events",
+   owner:"",days:9,bench:"CIS GCP 7.2",
+   desc:"Dataset uses default Google-managed encryption rather than the org CMEK policy.",
+   evidence:`{
+  "dataset": "acme_events",
+  "defaultEncryptionConfiguration": <span class="danger">null</span>
+}`,
+   rem:"Set a default KMS key on the dataset per the org data-residency policy."},
+
+  {id:"CSPM-1028",sev:"medium",type:"Logging",cloud:"AWS",account:"prod-logging",
+   title:"CloudTrail not enabled in all regions",resource:"trail:org-trail",
+   owner:"marcus@acme.io",days:1,bench:"CIS AWS 3.1",
+   desc:"The multi-region trail is missing coverage in 3 of 20 enabled regions.",
+   evidence:`{
+  "trail": "org-trail",
+  "IsMultiRegionTrail": <span class="okv">true</span>,
+  "missingRegions": ["ap-south-1", "eu-west-3", "sa-east-1"]
+}`,
+   rem:"Extend the organisation trail to all enabled regions."},
+
+  {id:"CSPM-1024",sev:"medium",type:"Encryption",cloud:"AWS",account:"prod-data",
+   title:"KMS key rotation disabled",resource:"key:9f2a1c…",
+   owner:"dana@acme.io",days:8,bench:"CIS AWS 3.8",
+   desc:"Customer-managed symmetric KMS key has automatic rotation disabled.",
+   evidence:`{ "keyId": "9f2a1c…", "keyRotationEnabled": <span class="danger">false</span> }`,
+   rem:"Enable annual automatic rotation; no downtime required for symmetric CMKs."},
+
+  {id:"CSPM-1021",sev:"medium",type:"Storage",cloud:"Azure",account:"az-prod-assets",
+   title:"Storage account allows public blob access",resource:"stacmeprodassets",
+   owner:"",days:4,bench:"CIS Azure 3.1",
+   desc:"allowBlobPublicAccess is true on a production storage account.",
+   evidence:`{ "account": "stacmeprodassets", "allowBlobPublicAccess": <span class="danger">true</span> }`,
+   rem:"Disable public blob access unless a documented public-content requirement exists."},
+
+  {id:"CSPM-1026",sev:"medium",type:"IAM",cloud:"GCP",account:"gcp-ml-prod",
+   title:"Service account granted Owner role",resource:"sa:ml-admin@acme.iam",
+   owner:"",days:6,bench:"CIS GCP 1.5",
+   desc:"Service account holds roles/owner at project scope, permitting IAM self-escalation.",
+   evidence:`{
+  "serviceAccount": "ml-admin@acme.iam",
+  "projectRoles": [<span class="danger">"roles/owner"</span>]
+}`,
+   rem:"Replace roles/owner with the specific storage and BigQuery roles the workload uses."},
+
+  {id:"CSPM-1023",sev:"medium",type:"Network",cloud:"AWS",account:"dev-sandbox",
+   title:"Default security group allows all traffic",resource:"sg-0default123",
+   owner:"",days:10,bench:"CIS AWS 5.3",
+   desc:"The default security group has inbound and outbound rules permitting all traffic.",
+   evidence:`{
+  "groupId": "sg-0default123",
+  "ingress": [{ "IpProtocol": <span class="danger">"-1"</span>, "IpRanges": [{ "CidrIp": "0.0.0.0/0" }] }]
+}`,
+   rem:"Remove all rules from the default security group and move workloads to purpose-built groups."},
+
+  {id:"CSPM-1027",sev:"medium",type:"Logging",cloud:"Azure",account:"az-prod-app",
+   title:"Diagnostic logging disabled on Key Vault",resource:"kv-prod-app",
+   owner:"marcus@acme.io",days:3,bench:"CIS Azure 5.1.3",
+   desc:"No diagnostic settings forward audit events from the production Key Vault to Log Analytics.",
+   evidence:`{ "vault": "kv-prod-app", "diagnosticSettings": <span class="danger">[]</span> }`,
+   rem:"Create a diagnostic setting forwarding AuditEvent to the central Log Analytics workspace."},
+
+  {id:"CSPM-1018",sev:"low",type:"IAM",cloud:"GCP",account:"gcp-ml-prod",
+   title:"Service account key older than 90 days",resource:"sa:ml-pipeline@acme.iam",
+   owner:"marcus@acme.io",days:15,bench:"CIS GCP 1.4",
+   desc:"A user-managed service account key has not been rotated in 142 days.",
+   evidence:`{ "serviceAccount": "ml-pipeline@acme.iam", "keyAgeDays": 142 }`,
+   rem:"Rotate the key and migrate the workload to Workload Identity Federation."},
+
+  {id:"CSPM-1015",sev:"low",type:"Network",cloud:"AWS",account:"dev-sandbox",
+   title:"Default VPC in use",resource:"vpc-default",
+   owner:"",days:22,bench:"CIS AWS 5.1",
+   desc:"The default VPC still exists and hosts running resources.",
+   evidence:`{ "vpcId": "vpc-default", "runningInstances": 2 }`,
+   rem:"Move resources to a purpose-built VPC and delete the default VPC in non-production."},
+
+  {id:"CSPM-1019",sev:"low",type:"Storage",cloud:"Azure",account:"az-prod-assets",
+   title:"Storage account not using private endpoints",resource:"stacmeprodassets",
+   owner:"dana@acme.io",days:11,bench:"CIS Azure 3.7",
+   desc:"The storage account is reachable over its public endpoint rather than a private link.",
+   evidence:`{ "account": "stacmeprodassets", "privateEndpoints": <span class="danger">[]</span> }`,
+   rem:"Create a private endpoint in the app subnet and disable public network access."},
+
+  {id:"CSPM-1016",sev:"low",type:"Logging",cloud:"AWS",account:"shared-ci",
+   title:"S3 access logging disabled on CI artifacts bucket",resource:"arn:aws:s3:::acme-ci-artifacts",
+   owner:"",days:18,bench:"CIS AWS 3.6",
+   desc:"Server access logging is not enabled on the shared CI artifacts bucket.",
+   evidence:`{ "bucket": "acme-ci-artifacts", "logging": <span class="danger">null</span> }`,
+   rem:"Enable server access logging to the central logging bucket."},
+
+  {id:"CSPM-1014",sev:"low",type:"IAM",cloud:"AWS",account:"shared-ci",
+   title:"CI role permits iam:CreateRole",resource:"role:ci-runner",
+   owner:"dana@acme.io",days:25,bench:"CIS AWS 1.16",
+   desc:"The shared CI runner role can create IAM roles, exceeding its deployment needs.",
+   evidence:`{
+  "role": "ci-runner",
+  "unusedActions": [<span class="danger">"iam:CreateRole"</span>, <span class="danger">"iam:DeleteRole"</span>]
+}`,
+   rem:"Remove iam:CreateRole/DeleteRole and use a dedicated provisioning role for infrastructure changes."},
+];
+
+/* ======================= STATE ======================= */
+const SEV_ORDER = {critical:0, high:1, medium:2, low:3};
+const SEV_COLOR = {critical:"#f85149", high:"#ff8c42", medium:"#d4a72c", low:"#6e9fff"};
+
+const state = {
+  q:"", cloud:"", account:"", sev:"", owner:"", type:"",
+  sortKey:"sev", sortDir:1,
+  groupBy:"none",
+  collapsed:new Set(),
+  selected:new Set(),
+  current:null
+};
+
+/* ======================= HELPERS ======================= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function ageLabel(d){
+  if (d === 0) return "today";
+  if (d === 1) return "1 day";
+  return d + " days";
+}
+function ageClass(d){
+  if (d <= 1) return "fresh";
+  if (d >= 14) return "stale";
+  return "";
+}
+function ownerLabel(o){
+  return o ? esc(o) : '<span class="owner unassigned">Unassigned</span>';
+}
+
+let toastTimer;
+function toast(msg){
+  const t = $("#toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+/* ======================= STAT CARDS ======================= */
+function renderStats(){
+  const counts = {critical:0, high:0, medium:0, low:0, unowned:0};
+  findings.forEach(f => {
+    counts[f.sev]++;
+    if (!f.owner) counts.unowned++;
+  });
+  const defs = [
+    {k:"critical", cls:"c", label:"Critical", val:counts.critical, sub:"exposed / exploitable"},
+    {k:"high",     cls:"h", label:"High",     val:counts.high,     sub:"needs attention"},
+    {k:"medium",   cls:"m", label:"Medium",   val:counts.medium,   sub:"hardening"},
+    {k:"low",      cls:"l", label:"Low",      val:counts.low,      sub:"hygiene"},
+    {k:"unowned",  cls:"u", label:"Unowned",  val:counts.unowned,  sub:"no accountable team"},
+    {k:"all",      cls:"",  label:"Total",    val:findings.length, sub:"active findings"},
+  ];
+  $("#stats").innerHTML = defs.map(d => `
+    <div class="stat ${d.cls} ${isStatActive(d.k) ? "on" : ""}" data-stat="${d.k}">
+      <div class="label">${d.label}</div>
+      <div class="value">${d.val}</div>
+      <div class="sub">${d.sub}</div>
+    </div>`).join("");
+}
+
+function isStatActive(k){
+  if (k === "all") return !state.sev && !state.owner;
+  if (k === "unowned") return state.owner === "__unowned";
+  return state.sev === k;
+}
+
+function applyStat(k){
+  if (k === "all"){ state.sev = ""; state.owner = ""; }
+  else if (k === "unowned"){
+    state.owner = state.owner === "__unowned" ? "" : "__unowned";
+  } else {
+    state.sev = state.sev === k ? "" : k;
+  }
+  syncControls();
+  render();
+}
+
+/* ======================= FILTERS ======================= */
+function initAccounts(){
+  const map = {};
+  findings.forEach(f => map[f.account] = (map[f.account] || 0) + 1);
+  const opts = Object.keys(map).sort().map(a =>
+    `<option value="${esc(a)}">${esc(a)} (${map[a]})</option>`).join("");
+  $("#fAccount").innerHTML = '<option value="">All accounts</option>' + opts;
+}
+
+function syncControls(){
+  $("#q").value = state.q;
+  $("#fCloud").value = state.cloud;
+  $("#fAccount").value = state.account;
+  $("#fSev").value = state.sev;
+  $("#fOwner").value = state.owner;
+  $("#fType").value = state.type;
+}
+
+function readControls(){
+  state.q = $("#q").value.trim();
+  state.cloud = $("#fCloud").value;
+  state.account = $("#fAccount").value;
+  state.sev = $("#fSev").value;
+  state.owner = $("#fOwner").value;
+  state.type = $("#fType").value;
+}
+
+function clearAll(){
+  state.q = state.cloud = state.account = state.sev = state.owner = state.type = "";
+  syncControls();
+  render();
+}
+
+function removeFilter(k){
+  state[k] = "";
+  syncControls();
+  render();
+}
+
+function getFiltered(){
+  const q = state.q.toLowerCase();
+  return findings.filter(f => {
+    if (q && ![f.title, f.resource, f.account, f.id, f.type]
+      .some(v => v.toLowerCase().includes(q))) return false;
+    if (state.cloud && f.cloud !== state.cloud) return false;
+    if (state.account && f.account !== state.account) return false;
+    if (state.sev && f.sev !== state.sev) return false;
+    if (state.type && f.type !== state.type) return false;
+    if (state.owner === "__unowned" && f.owner) return false;
+    if (state.owner === "__mine" && f.owner !== ME) return false;
+    return true;
+  });
+}
+
+function sortList(list){
+  const k = state.sortKey, dir = state.sortDir;
+  return list.slice().sort((a, b) => {
+    if (k === "sev") return (SEV_ORDER[a.sev] - SEV_ORDER[b.sev]) * dir;
+    if (k === "days") return (a.days - b.days) * dir;
+    return String(a[k] || "").localeCompare(String(b[k] || "")) * dir;
+  });
+}
+
+function renderChips(){
+  const labels = {
+    q: v => `"${v}"`,
+    cloud: v => v,
+    account: v => v,
+    sev: v => v,
+    owner: v => v === "__unowned" ? "Unowned" : v === "__mine" ? "Assigned to me" : v,
+    type: v => v
+  };
+  const keys = ["q", "cloud", "account", "sev", "owner", "type"];
+  const chips = keys.filter(k => state[k]).map(k => `
+    <span class="chip">${esc(labels[k](state[k]))}
+      <span class="x" data-remove="${k}">×</span>
+    </span>`).join("");
+  $("#chips").innerHTML = chips
+    ? chips + `<span class="clear" onclick="clearAll()">Clear all</span>`
+    : "";
+}
+
+/* ======================= TABLE ======================= */
+function rowHTML(f){
+  const sel = state.selected.has(f.id) ? "selected" : "";
+  return `<tr class="row ${sel}" data-id="${f.id}">
+    <td onclick="event.stopPropagation()">
+      <input type="checkbox" class="check" data-check="${f.id}" ${state.selected.has(f.id) ? "checked" : ""}>
+    </td>
+    <td><span class="sev ${f.sev}">${f.sev}</span></td>
+    <td>
+      <div class="finding-title">${esc(f.title)}</div>
+      <div class="finding-meta mono">${f.id} · ${esc(f.bench)}</div>
+    </td>
+    <td>
+      <div><span class="cloud-tag">${f.cloud}</span><span class="acct">${esc(f.account)}</span></div>
+    </td>
+    <td><span class="res mono" title="${esc(f.resource)}">${esc(f.resource)}</span></td>
+    <td><span class="owner ${f.owner ? "" : "unassigned"}">${f.owner ? esc(f.owner) : "Unassigned"}</span></td>
+    <td><span class="age ${ageClass(f.days)}">${ageLabel(f.days)}</span></td>
+  </tr>`;
+}
+
+function groupKey(f){
+  return state.groupBy === "account" ? f.account
+       : state.groupBy === "severity" ? f.sev
+       : f.type;
+}
+
+function renderTable(list){
+  const tbody = $("#tbody");
+  const empty = $("#empty");
+  const wrap = document.querySelector(".table-wrap table");
+  $("#resultCount").innerHTML = `<b>${list.length}</b> finding${list.length === 1 ? "" : "s"}` +
+    (list.length !== findings.length ? ` of ${findings.length}` : "");
+
+  if (!list.length){
+    tbody.innerHTML = "";
+    wrap.style.display = "none";
+    empty.classList.remove("hidden");
+    return;
+  }
+  wrap.style.display = "";
+  empty.classList.add("hidden");
+
+  if (state.groupBy === "none"){
+    tbody.innerHTML = sortList(list).map(rowHTML).join("");
+    return;
+  }
+
+  // Grouped rendering
+  const groups = new Map();
+  list.forEach(f => {
+    const k = groupKey(f);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(f);
+  });
+
+  let keys = [...groups.keys()];
+  if (state.groupBy === "severity") keys.sort((a, b) => SEV_ORDER[a] - SEV_ORDER[b]);
+  else keys.sort((a, b) => groups.get(b).length - groups.get(a).length || a.localeCompare(b));
+
+  let html = "";
+  keys.forEach(k => {
+    const items = groups.get(k);
+    const open = !state.collapsed.has(k);
+    const sevMix = {critical:0, high:0, medium:0, low:0};
+    items.forEach(f => sevMix[f.sev]++);
+    const dots = Object.keys(sevMix).filter(s => sevMix[s])
+      .map(s => `<i style="background:${SEV_COLOR[s]}" title="${s}: ${sevMix[s]}"></i>`).join("");
+
+    html += `<tr class="group-head" data-group="${esc(k)}">
+      <td colspan="7">
+        <div class="group-inner">
+          <span class="caret ${open ? "open" : ""}">▶</span>
+          <span>${esc(k)}</span>
+          <span class="gcount">${items.length}</span>
+          <span class="gsev">${dots}</span>
+        </div>
+      </td>
+    </tr>`;
+    if (open) html += sortList(items).map(rowHTML).join("");
+  });
+  tbody.innerHTML = html;
+}
+
+function updateSelectAll(list){
+  const box = $("#selectAll");
+  const ids = list.map(f => f.id);
+  const n = ids.filter(id => state.selected.has(id)).length;
+  box.checked = n > 0 && n === ids.length;
+  box.indeterminate = n > 0 && n < ids.length;
+}
+
+function renderBulk(){
+  const bar = $("#bulk");
+  if (state.selected.size){
+    bar.classList.remove("hidden");
+    $("#bulkCount").textContent = state.selected.size;
+  } else {
+    bar.classList.add("hidden");
+  }
+}
+
+function render(){
+  renderStats();
+  renderChips();
+  const list = getFiltered();
+  renderTable(list);
+  updateSelectAll(list);
+  renderBulk();
+  // sort indicators
+  document.querySelectorAll("th.sortable").forEach(th => {
+    const on = th.dataset.s === state.sortKey;
+    th.classList.toggle("sorted", on);
+    const a = th.querySelector(".arrow");
+    if (a) a.textContent = on ? (state.sortDir === 1 ? "▼" : "▲") : "▼";
+  });
+}
+
+/* ======================= SELECTION ======================= */
+function toggleSelect(id, on){
+  if (on) state.selected.add(id); else state.selected.delete(id);
+  render();
+}
+
+function clearSelection(){
+  state.selected.clear();
+  render();
+}
+
+function bulkAction(kind){
+  const n = state.selected.size;
+  if (!n) return;
+  const map = {
+    assign: () => toast(`Owner assignment requested for ${n} finding${n>1?"s":""}`),
+    suppress: () => toast(`${n} finding${n>1?"s":""} suppressed with audit note`),
+    export: () => toast(`${n} finding${n>1?"s":""} exported as CSV`)
+  };
+  map[kind]();
+  if (kind !== "export"){ state.selected.clear(); render(); }
+}
+
+/* ======================= DRAWER ======================= */
+function openDrawer(id){
+  const f = findings.find(x => x.id === id);
+  if (!f) return;
+  state.current = f;
+
+  $("#dHead").innerHTML = `
+    <div style="display:flex;align-items:center;gap:8px">
+      <span class="sev ${f.sev}">${f.sev}</span>
+      <span class="cloud-tag">${f.cloud}</span>
+    </div>
+    <h2>${esc(f.title)}</h2>`;
+
+  $("#dBody").innerHTML = `
+    <div class="sect">
+      <h4>Details</h4>
+      <div class="kv">
+        <div class="k">Finding ID</div><div class="v mono">${f.id}</div>
+        <div class="k">Account</div><div class="v">${esc(f.account)}</div>
+        <div class="k">Resource</div><div class="v mono">${esc(f.resource)}</div>
+        <div class="k">Owner</div><div class="v">${ownerLabel(f.owner)}</div>
+        <div class="k">Age</div><div class="v">${ageLabel(f.days)} open</div>
+        <div class="k">Type</div><div class="v">${esc(f.type)}</div>
+        <div class="k">Benchmark</div><div class="v">${esc(f.bench)}</div>
+      </div>
+    </div>
+
+    <div class="sect">
+      <h4>What we found</h4>
+      <div style="font-size:13px;color:var(--text-dim);line-height:1.7;margin-bottom:10px">
+        ${esc(f.desc)}
+      </div>
+      <div class="evidence">${f.evidence}</div>
+    </div>
+
+    <div class="sect">
+      <h4>Suggested remediation</h4>
+      <div class="rem-text">▸ ${esc(f.rem)}</div>
+      <div class="note">
+        Full investigation &amp; resolution workflow (evidence gathering, decisioning,
+        audit trail) lives in the <b>Alert Triage</b> deliverable.
+      </div>
+    </div>`;
+
+  $("#overlay").classList.add("show");
+  $("#drawer").classList.add("show");
+  document.body.style.overflow = "hidden";
+}
+
+function closeDrawer(){
+  $("#overlay").classList.remove("show");
+  $("#drawer").classList.remove("show");
+  document.body.style.overflow = "";
+  state.current = null;
+}
+
+/* ======================= EVENTS ======================= */
+// Stat cards
+$("#stats").addEventListener("click", e => {
+  const card = e.target.closest("[data-stat]");
+  if (card) applyStat(card.dataset.stat);
+});
+
+// Filter controls
+$("#q").addEventListener("input", () => { readControls(); render(); });
+["fCloud","fAccount","fSev","fOwner","fType"].forEach(id => {
+  $("#" + id).addEventListener("change", () => { readControls(); render(); });
+});
+
+// Chips
+$("#chips").addEventListener("click", e => {
+  const x = e.target.closest("[data-remove]");
+  if (x) removeFilter(x.dataset.remove);
+});
+
+// Group by
+$("#groupSeg").addEventListener("click", e => {
+  const b = e.target.closest("button[data-g]");
+  if (!b) return;
+  state.groupBy = b.dataset.g;
+  state.collapsed.clear();
+  document.querySelectorAll("#groupSeg button").forEach(x =>
+    x.classList.toggle("on", x === b));
+  render();
+});
+
+// Sorting
+document.querySelectorAll("th.sortable").forEach(th => {
+  th.addEventListener("click", () => {
+    const k = th.dataset.s;
+    if (state.sortKey === k) state.sortDir *= -1;
+    else { state.sortKey = k; state.sortDir = 1; }
+    render();
+  });
+});
+
+// Table interaction (delegated)
+$("#tbody").addEventListener("click", e => {
+  const cb = e.target.closest("[data-check]");
+  if (cb){ toggleSelect(cb.dataset.check, cb.checked); return; }
+  const gh = e.target.closest("tr.group-head");
+  if (gh){
+    const k = gh.dataset.group;
+    if (state.collapsed.has(k)) state.collapsed.delete(k);
+    else state.collapsed.add(k);
+    render();
+    return;
+  }
+  const row = e.target.closest("tr.row");
+  if (row) openDrawer(row.dataset.id);
+});
+
+// Select all
+$("#selectAll").addEventListener("change", e => {
+  const list = getFiltered();
+  if (e.target.checked) list.forEach(f => state.selected.add(f.id));
+  else list.forEach(f => state.selected.delete(f.id));
+  render();
+});
+
+// Keyboard
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape"){
+    if ($("#drawer").classList.contains("show")) closeDrawer();
+    else if (state.selected.size) clearSelection();
+  }
+  if (e.key === "/" && document.activeElement.tagName !== "INPUT"){
+    e.preventDefault();
+    $("#q").focus();
+  }
+});
+
+/* ======================= INIT ======================= */
+initAccounts();
+render();
+</script>
+</body>
+</html>
