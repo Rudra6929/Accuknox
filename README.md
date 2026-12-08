@@ -1,440 +1,447 @@
-Cloud Posture Dashboard
+# Cloud Posture Dashboard
 
-A centralized dashboard to view, filter, prioritize, and assign cloud security misconfigurations across AWS, Azure, and GCP environments.
+A simple way to view, filter, prioritize, and assign misconfigurations across multiple cloud accounts.
 
-Live Prototype: "View Dashboard" (https://agent-6b1805685667c690e32--curious-klepon-5b661c.netlify.app/)
-
----
-
-1. The Problem
-
-Cloud security teams monitor dozens of accounts and thousands of configuration findings. Most posture tools present these findings in long lists, leaving engineers to manually filter through the noise before identifying what actually matters.
-
-The real question a security engineer needs answered is simple:
-
-«What's exposed right now, who owns it, and how do I narrow it down to the handful of things I should look at this morning?»
-
-This project explores how a centralized cloud posture dashboard can make that process faster.
-
-The goal is to bring findings from multiple cloud accounts into one place and help security engineers move from an overwhelming list to a short, prioritized, actionable list without writing queries.
-
-Design principles
-
-- Simple filtering: Use dropdowns, search, and clicks instead of a query language.
-- Actionable overview: Stat cards double as filters, making critical and unassigned findings immediately accessible.
-- Multi-account visibility: Group similar misconfigurations to understand their impact across accounts.
-- Clear ownership: Make unassigned findings easy to identify and route to the right people.
-- Context without switching tools: Show configuration evidence and remediation guidance inside the finding detail panel.
+**Live prototype:** https://agent-6b1805685667c690e32--curious-klepon-5b661c.netlify.app/
 
 ---
 
-2. Who Is This For?
+## The problem
 
-Primary persona: Priya — Cloud Security Engineer
+Cloud security teams monitor dozens of accounts and thousands of configuration findings. Most posture tools dump all of that into one long list and call it a dashboard. Engineers end up scrolling and filtering manually before they can figure out what actually matters.
 
-Priya works on a four-person security team at a mid-size SaaS company. She manages around 40 AWS accounts, along with Azure and GCP environments.
+The real question a security engineer opens the tool to answer is simple:
 
-Every morning, she opens the posture dashboard to identify security issues, assign findings to the responsible teams, and report important risks to her manager.
+> What's exposed right now, who owns it, and how do I narrow it down to the handful of things I should look at this morning?
 
-What she needs:
+This prototype is designed to answer that in under a minute. The idea is to bring findings from multiple cloud accounts into one place, then let someone filter down from everything to a short, owned, prioritized list without writing a query.
+
+A few things shaped the design:
+
+- Filtering is done with dropdowns and clicks, not a query language.
+- The stat cards at the top are filters themselves. Critical and unowned findings are one click away.
+- The same issue can appear in several accounts. Grouping lets you see it as one problem with a wider blast radius instead of five separate rows.
+- Ownership gets its own column. Findings without an owner are easy to spot and filter.
+- Clicking a row opens a side panel with the policy, evidence, and remediation steps, so you don't have to jump to the cloud console just to judge how serious something is.
+
+---
+
+## Who this is for
+
+**Priya, a cloud security engineer.**
+
+She's on a four-person security team at a mid-size SaaS company, looking after around 40 AWS accounts along with some Azure and GCP environments.
+
+Every morning she opens the posture tool to understand what needs attention, sends findings to the teams that own them, and reports important trends to her manager.
+
+What she wants:
 
 - A quick way to separate real risks from noise.
 - Visibility into who owns each finding.
-- A short list of issues to investigate and prioritize.
-- Enough context to understand a finding without switching between cloud consoles.
+- A short list of issues she can investigate and defend.
+- Enough context to understand a finding without switching between multiple cloud consoles.
 
-What slows her down:
+She's comfortable with CLIs and JSON, but she doesn't want to write a query just to see her team's findings.
 
-- Findings without an assigned owner.
-- The same misconfiguration appearing across multiple accounts.
+What gets in her way:
+
+- Findings with no owner attached.
+- The same problem appearing across multiple accounts.
 - Unclear responsibility between security and platform teams.
-- Exporting data to spreadsheets just to filter it.
+- Having to export data to a spreadsheet just to filter it.
 
-A good day: Priya opens the dashboard, clicks Critical and Unassigned, identifies three distinct issues affecting nine accounts, and assigns them to the appropriate engineers — all in under a minute.
+A good day looks like this: she opens the dashboard, clicks Critical and Unassigned, and sees three distinct issues affecting nine accounts. She assigns them to the right engineers and has a clear shortlist to work from, all in under a minute.
 
-Secondary personas
+There are two other people worth designing for, but they aren't the primary focus.
 
-Persona| Primary need
-Marcus — Security Lead| Risk trends, account-level summaries, and team performance
-Dana — Platform Engineer| Findings assigned to her team, with clear investigation and remediation steps
+- **Marcus, the security lead:** Cares about trends, risk exposure, account-level summaries, and team performance.
+- **Dana, the platform engineer:** Wants to see the findings assigned to her team, understand why they matter, and get clear steps to fix them.
 
 ---
 
-3. What's in V1?
+## What's in v1
 
-Filtering and Search
+### 1. Filtering and search
 
-- Six interactive stat cards: Critical, High, Medium, Low, Unassigned, and Total.
+- Six stat cards: Critical, High, Medium, Low, Unassigned, and Total.
 - Dropdown filters for cloud provider, account, severity, owner, and finding type.
 - Search across finding titles, resources, accounts, and finding IDs.
-- Press "/" to focus the search box.
-- Removable filter chips to show which filters are currently active.
+- Press `/` to focus the search box.
+- Active filters appear as removable chips, so users can always see why the list is narrowed down.
 
-Multi-Account Management
+### 2. Handling multiple accounts
 
 - Group findings by account, severity, or finding type.
-- View similar misconfigurations across multiple accounts as grouped findings.
-- Display the number of affected accounts and severity distribution.
-- Reduce duplicate rows and make the wider impact easier to understand.
+- Similar misconfigurations across accounts can be viewed together.
+- Grouped rows show the number of affected accounts and a small severity breakdown.
+- This helps engineers understand the wider impact instead of treating every occurrence as an unrelated problem.
 
-Ownership and Assignment
+### 3. Ownership and assignment
 
-- Dedicated owner column for every finding.
-- Highlight unassigned findings.
-- Filter by unassigned findings or select Assigned to Me.
-- Assign and reassign findings to team members.
-- Support bulk assignment for multiple findings.
+- Every finding has an owner field.
+- Unassigned findings are highlighted so they don't get overlooked.
+- Engineers can filter by unassigned findings or select Assigned to Me.
+- Individual findings can be assigned or reassigned to team members.
+- Bulk assignment is available when several findings need to go to the same person.
 
-Finding Investigation
+### 4. Investigating a finding
 
 Clicking a finding opens a side panel containing:
 
 - Finding description and severity.
 - Cloud provider, account, and affected resource.
 - Misconfigured policy or configuration evidence in JSON.
-- Relevant security rule or compliance context.
+- The relevant security rule or compliance context.
 - Recommended remediation steps.
 - Assignment and status information.
-- Link to the deeper investigation workflow or cloud console.
+- A link to the deeper investigation workflow or relevant cloud console.
 
-Bulk Actions
+The goal is to give engineers enough information to make a decision without constantly switching tools.
+
+### 5. Bulk actions
 
 - Select multiple findings using checkboxes.
-- Assign findings to an engineer.
+- Assign them to an engineer.
 - Suppress findings with a mandatory reason.
 - Export selected findings.
 
-Suppression requires a note, which becomes part of the audit history.
+Suppression requires a note, which is recorded in the audit history. This helps distinguish an accepted risk from an issue that was simply ignored.
 
 ---
 
-4. Proposed System Architecture
+## How the system would work
 
-The current prototype uses mock findings stored in a JavaScript array. The proposed production version would connect to cloud security services, collect findings through a backend, normalize the data, and expose it through APIs.
+The current prototype uses a JavaScript array containing mock findings. In a production version, the dashboard would sit on top of a backend that collects findings from different cloud providers, standardizes the data, and makes it available through a common API.
 
-The architecture has three main layers:
+The architecture is designed around three main parts:
 
-1. Cloud integrations: Collect findings from AWS, Azure, and GCP.
-2. Backend services: Process, normalize, store, and manage findings.
-3. Frontend: Display findings and allow users to investigate, filter, and assign work.
+1. Cloud provider integrations collect security findings.
+2. The backend processes, stores, and manages those findings.
+3. The frontend displays the data and lets users investigate and assign work.
 
-High-Level Architecture
+### 1. Cloud provider integrations
 
-flowchart TD
-    A[AWS Security Hub / AWS Config]
-    B[Azure Defender for Cloud]
-    C[GCP Security Command Center]
+The platform would connect to AWS, Azure, and Google Cloud using their existing security services rather than trying to recreate their entire scanning infrastructure.
 
-    A --> D[Event Ingestion Layer]
-    B --> D
-    C --> D
-
-    D --> E[Backend API - FastAPI]
-    E --> F[Finding Normalization]
-    F --> G[Risk Evaluation & Deduplication]
-    G --> H[(PostgreSQL Database)]
-
-    H --> I[Dashboard API]
-    I --> J[React / Next.js Dashboard]
-
-    E --> K[Notification Service]
-    K --> L[In-App Notifications]
-    K --> M[Email Notifications]
-
-    N[Scheduled Background Jobs] --> E
-    J <--> O[WebSockets / SSE]
-
-Conceptual production architecture. The integrations and backend services shown here are proposed, not currently connected to the live prototype.
-
-Cloud Provider Integrations
-
-The platform would use existing security services provided by each cloud provider instead of building its own scanning infrastructure.
-
-Cloud| Security service| Supporting event/data service
-AWS| AWS Security Hub| AWS Config, Amazon EventBridge
-Azure| Microsoft Defender for Cloud| Azure Resource Graph, Event Grid
-GCP| Security Command Center| Pub/Sub
-
-AWS
-
+**AWS**
 - AWS Security Hub provides centralized security findings.
-- AWS Config helps evaluate resource configurations.
-- EventBridge forwards relevant security events to the backend.
+- AWS Config helps identify and evaluate resource configuration issues.
+- Amazon EventBridge can forward new or updated findings to the backend.
 
-Azure
-
+**Microsoft Azure**
 - Microsoft Defender for Cloud provides security recommendations and alerts.
-- Azure Resource Graph retrieves information about cloud resources.
-- Event Grid forwards relevant events.
+- Azure Resource Graph helps retrieve information about cloud resources.
+- Azure Event Grid can be used to forward relevant events.
 
-GCP
+**Google Cloud**
+- Security Command Center provides security findings across Google Cloud projects.
+- Pub/Sub can be used to deliver finding events to the backend.
 
-- Security Command Center provides security findings across projects.
-- Pub/Sub can deliver finding events to the backend.
+The idea is to use the security information already available in each provider and bring it into one consistent dashboard.
 
-Connecting Customer Accounts
+### 2. Connecting customer cloud accounts
 
-Customers would connect their cloud environments through a guided onboarding workflow.
+A customer would connect their cloud environment through a guided onboarding flow.
+
+The connection process would look something like this:
 
 1. An administrator selects a cloud provider.
-2. The platform displays the required connection instructions.
+2. The platform provides the required connection instructions.
 3. The customer grants access using the provider's supported identity and permission model.
 4. The backend verifies the connection.
-5. Findings start flowing into the dashboard.
+5. The platform starts receiving findings from the connected accounts.
 
-Proposed authentication models:
+For example:
 
 - AWS: Cross-account IAM role with narrowly scoped permissions.
 - Azure: Service principal or managed identity.
 - GCP: Service account or workload identity.
 
-The initial integration should be read-only. The platform needs permission to retrieve findings and resource information, not to modify customer infrastructure.
+The initial integration should be read-only. The platform needs permission to retrieve security findings and resource information, not permission to modify customer infrastructure.
 
-Credentials and tokens should be securely handled, encrypted where stored, and protected using least-privilege access.
+Credentials and tokens must be protected, encrypted where stored, and handled using secure authentication practices. Access should follow the principle of least privilege.
 
-Backend Processing Workflow
+### 3. Backend and data processing
+
+The backend acts as the central layer between cloud providers and the dashboard.
+
+A possible implementation would use:
+
+| Component | Suggested technology | Responsibility |
+|---|---|---|
+| Frontend | React / Next.js | Dashboard, filters, finding details |
+| Backend API | Python / FastAPI | Business logic and API endpoints |
+| Database | PostgreSQL | Findings, users, assignments, history |
+| Background processing | Celery + Redis | Scheduled scans and background jobs |
+| Event processing | EventBridge, Event Grid, Pub/Sub | Receiving cloud events |
+| Live updates | WebSockets or Server-Sent Events | Updating the dashboard |
+| Authentication | OAuth / SSO | User login and access control |
+
+These are proposed technologies, not dependencies of the current HTML prototype.
 
 When a finding arrives, the backend would:
 
 1. Receive the finding from the cloud provider.
-2. Convert it into a common internal data format.
-3. Identify the provider, account, resource, severity, and finding type.
-4. Check for existing records to avoid duplicate findings.
+2. Convert it into a common internal format.
+3. Identify the cloud account, resource, severity, and finding type.
+4. Check whether the finding already exists to avoid duplicates.
 5. Store or update the finding in PostgreSQL.
-6. Apply internal risk and prioritization rules.
-7. Trigger notifications when necessary.
-8. Make the updated finding available through the dashboard API.
+6. Apply any internal risk or prioritization rules.
+7. Notify the relevant users or security team when necessary.
 
-A common data model allows the frontend to work consistently regardless of the original cloud provider.
+This common data model is important because AWS, Azure, and GCP represent findings differently. The dashboard should not need separate filtering logic for every provider.
 
-Proposed Technology Stack
+### 4. A common finding structure
 
-Component| Suggested technology| Purpose
-Frontend| React / Next.js| Dashboard and user interface
-Backend| Python / FastAPI| API and business logic
-Database| PostgreSQL| Findings, users, assignments, and history
-Background jobs| Celery + Redis| Scheduled processing and verification
-Event processing| EventBridge, Event Grid, Pub/Sub| Cloud event ingestion
-Live updates| WebSockets / SSE| Real-time dashboard updates
-Authentication| OAuth / SSO| User authentication and access control
+Each finding would be stored using a consistent structure, regardless of its source.
 
-These are proposed production technologies, not dependencies of the current HTML prototype.
+For example:
+
+| Field | Description |
+|---|---|
+| finding_id | Unique internal finding ID |
+| source_finding_id | Original ID from the cloud provider |
+| cloud_provider | AWS, Azure, or GCP |
+| account_id | Cloud account or project |
+| resource_id | Affected resource |
+| title | Finding title |
+| description | What is wrong |
+| severity | Critical, High, Medium, or Low |
+| finding_type | Misconfiguration category |
+| evidence | Relevant configuration or policy data |
+| remediation | Recommended fix |
+| assigned_to | Current owner |
+| assigned_by | User who made the assignment |
+| status | Open, Assigned, In Progress, or Resolved |
+| first_seen | When the issue was first detected |
+| last_seen | Most recent detection time |
+
+The frontend would consume this common structure through the backend API.
+
+That means the UI can remain largely independent of whether the data originally came from AWS, Azure, or GCP.
 
 ---
 
-5. Assignment and Notification Workflow
+## Assignment and notification workflow
 
-Finding a security issue is only half the job. Someone needs to take responsibility for fixing it.
+Finding an issue is only half the job. Someone needs to take responsibility for fixing it.
 
-The assignment system connects findings to the engineers or teams responsible for the affected resources.
+The assignment system connects security findings to the engineers or teams responsible for the affected resources.
 
-Assignment Flow
+### How assignment works
 
-flowchart TD
-    A[Finding Detected] --> B[Security Engineer Investigates]
-    B --> C[Select Responsible Engineer]
-    C --> D[Assign Finding]
-    D --> E[Backend Updates Owner]
-    E --> F[Record Assignment History]
-    F --> G[Create Notification]
-    G --> H[Engineer Receives Notification]
-    H --> I[Finding Appears in My Tasks]
-    I --> J[Engineer Investigates and Fixes]
-    J --> K[Verify Remediation]
-    K --> L[Mark as Resolved]
+1. Priya opens a finding.
+2. She selects an engineer from the team member list.
+3. She assigns the finding and optionally sets a due date.
+4. The backend updates the finding's owner and records who assigned it.
+5. A notification is created for the assigned engineer.
+6. The finding appears in that engineer's My Tasks section.
 
-Example Assignment
+For example:
 
-Field| Value
-Finding| Publicly accessible S3 bucket
-Finding ID| CSPM-1041
-Severity| Critical
-Assigned to| Rahul Sharma
-Role| Cloud Security Engineer
-Assigned by| Priya
+**Finding:** Publicly accessible S3 bucket  
+**Finding ID:** CSPM-1041  
+**Severity:** Critical  
+**Assigned to:** Rahul Sharma, Cloud Security Engineer  
+**Assigned by:** Priya, Security Engineer
 
-After assignment:
+Rahul receives an in-app notification and, if email notifications are enabled, an email as well.
 
-1. The backend updates the finding's owner.
-2. The assignment event is recorded.
-3. An in-app notification is created.
-4. An optional email notification is sent.
-5. The finding appears in Rahul's My Tasks section.
-
-Notification System
-
-Notifications are generated by the backend rather than being simulated only in the frontend.
-
-A notification can contain:
+The notification would contain:
 
 - Finding title and ID.
 - Severity and cloud provider.
 - Affected account or resource.
 - Name of the person who assigned it.
-- Direct link to the finding.
+- A direct link to open the finding.
 
-Additional notification events can include:
+### Notification system
 
-- New critical security findings.
-- Finding reassignment.
+Notifications should be generated by the backend, not just displayed by the frontend.
+
+A basic notification flow would be:
+
+1. An assignment is submitted.
+2. The backend saves the new owner.
+3. An assignment event is recorded.
+4. A notification is created for the assigned user.
+5. The user sees it in the notification centre.
+6. An optional email notification is sent.
+
+The same system can later support:
+
+- New critical finding alerts.
+- Finding reassignment notifications.
 - Overdue task reminders.
-- Status changes.
-- Escalations to team leads.
+- Status change notifications.
+- Escalations to a team lead.
 
-Assignment notifications should normally reach the assigned engineer. Critical security alerts can be sent to the wider security team based on notification settings.
+Assignment notifications should normally go to the assigned engineer. Critical security alerts can be sent to the wider security team, depending on the organisation's notification settings.
 
-User Roles
+### User roles and dashboards
 
-Role| Permissions
-Admin| Manage users, cloud connections, permissions, and settings
-Security Lead| View findings, assign work, and monitor team workload
-Security Engineer| Investigate findings and manage assigned work
-Platform Engineer| View and update findings assigned to their team
+| Role | What they can do |
+|---|---|
+| Admin | Manage users, cloud connections, permissions, and settings |
+| Security Lead | View all findings, assign work, monitor team workload |
+| Security Engineer | Investigate findings and manage assigned work |
+| Platform Engineer | View and update findings assigned to their team |
 
-Access should be controlled by role and organisation-level permissions.
+A user should only see or modify information permitted by their role and organisation's access policies.
 
-Finding Lifecycle
+### Finding lifecycle
 
-Open → Assigned → In Progress → Pending Review → Resolved
+A finding should have a clear lifecycle so the team knows what is happening at every stage.
 
-Findings can be reopened if the issue returns or remediation is unsuccessful.
+**Open → Assigned → In Progress → Pending Review → Resolved**
 
-The system should maintain a history of ownership changes, status updates, and user actions.
+If the issue appears again or the fix is not effective, it can be reopened.
 
-Proposed Database Tables
+The system should maintain an assignment and status history, including who changed the owner, who updated the status, and when the change happened.
 
-Table| Purpose
-Users| User profiles, email addresses, and roles
-Cloud Accounts| Connected AWS, Azure, and GCP accounts
-Findings| Finding details, evidence, severity, and status
-Assignment History| Previous and current owners and assignment changes
-Notifications| Recipient, message, read status, and timestamp
-Audit Logs| Important user and system actions
+### Suggested database tables
+
+| Table | Purpose |
+|---|---|
+| Users | User profiles, email addresses, and roles |
+| Cloud Accounts | Connected AWS, Azure, and GCP accounts |
+| Findings | Finding details, evidence, severity, and status |
+| Assignment History | Previous and current owners, assignment changes |
+| Notifications | Recipient, message, read status, and timestamp |
+| Audit Logs | Important user and system actions |
+
+Keeping assignment history and audit logs separate from the current finding record makes it easier to understand what happened over time.
 
 ---
 
-6. Keeping Findings Up to Date
+## Keeping findings up to date
 
-Cloud configurations change constantly. A finding that exists today may be fixed tomorrow, while new issues can appear at any time.
+Cloud configurations change constantly. A finding that exists today may be fixed tomorrow, while a new issue can appear at any time.
 
-The platform would use two complementary approaches.
+The platform should use two complementary approaches:
 
-Event-driven updates
+**Event-driven updates**
 
-When a cloud provider reports a new or updated finding, the event is forwarded to the backend and processed. The dashboard receives updates through WebSockets or Server-Sent Events.
+When a cloud provider reports a new or updated finding, the event is forwarded to the backend and processed. The dashboard can then receive the update through WebSockets or Server-Sent Events.
 
-Scheduled verification
+**Scheduled verification**
 
 Background jobs periodically retrieve findings and verify their current state. This helps catch missed events and confirms whether previously reported issues have actually been resolved.
 
-The system should not mark a finding as resolved simply because an engineer clicks a button. Where possible, remediation should be verified against the actual cloud resource configuration.
+This is particularly important for critical findings. The dashboard should not mark an issue as resolved just because an engineer clicked a button. It should ideally verify the resource's current configuration through the cloud provider.
 
 ---
 
-7. Implementation Roadmap
+## How I'd prioritize the implementation
 
-Rather than building all cloud integrations, notifications, and reporting features at once, I'd start by making one complete workflow work reliably.
+I would avoid trying to build all three cloud integrations, the notification system, and the reporting layer at once.
 
-Phase| Scope| Goal
-1| Dashboard UI and common finding model| Establish the core experience
-2| AWS Security Hub and AWS Config integration| Ingest real security findings
-3| FastAPI backend and PostgreSQL| Replace hardcoded data with persistent records
-4| Authentication, user roles, and assignment| Make findings actionable across teams
-5| In-app notifications and email alerts| Notify engineers when work is assigned
-6| Live updates and scheduled verification| Keep findings current
-7| Azure and GCP integrations| Expand to multi-cloud environments
-8| Audit logs and reporting| Support larger teams and production usage
+The first goal should be to make one complete workflow work reliably.
 
-AWS is a sensible starting point. Once the ingestion pipeline and common finding model work, adding Azure and GCP becomes an integration task rather than a complete redesign.
+| Phase | What gets built | Why |
+|---|---|---|
+| Phase 1 | Dashboard UI, common finding model, filters, and search | Establish the core experience |
+| Phase 2 | AWS Security Hub and AWS Config integration | Get real security findings into the dashboard |
+| Phase 3 | FastAPI backend and PostgreSQL storage | Replace hardcoded data with persistent records |
+| Phase 4 | User authentication, roles, and assignment | Make findings actionable across a team |
+| Phase 5 | In-app notifications and email alerts | Ensure assigned users know when work reaches them |
+| Phase 6 | Live updates and scheduled verification | Keep the dashboard current |
+| Phase 7 | Azure and GCP integrations | Expand to multi-cloud environments |
+| Phase 8 | Audit logs, reporting, and operational improvements | Support larger teams and production use |
 
----
-
-8. Product Prioritization
-
-Features were prioritized based on user frequency, impact on the morning triage workflow, and implementation effort.
-
-Priority| Feature| Why it matters
-High| Faceted filters, search, and chips| Makes large finding lists manageable
-High| Clickable stat cards| Turns common queries into single clicks
-High| Owner column and unassigned filter| Addresses a major triage bottleneck
-Medium| Group by account, severity, or type| Helps manage findings across many accounts
-Medium| Side panel with evidence| Reduces context switching
-Medium| Age colour-coding and sorting| Highlights findings that have been open for weeks
-Medium| Assignment and notifications| Routes findings to the people responsible
-Low| Bulk select and assign/suppress| Useful once the finding data is trustworthy
-
-Deliberately Out of Scope for V1
-
-- Saved views.
-- Custom severity overrides.
-- MTTR trend charts.
-- Ticket-system synchronisation.
-- Advanced reporting dashboards.
-
-These features can be added later. The first priority is making finding ownership, investigation, and remediation work reliably.
+The AWS integration is a sensible starting point. Once the ingestion pipeline and common finding model work, adding Azure and GCP becomes an integration task rather than a complete redesign.
 
 ---
 
-9. Success Metrics
+## How I prioritized the product features
 
-The following targets are proposed for the first 90 days after launch, measured against a baseline captured before implementation.
+I ranked features by how many people would use them, how often they would use them, and how much effort they would take.
 
-Adoption
+A feature made v1 if it removed a step from the morning triage loop or directly answered: "What's exposed, who owns it, and how do I narrow it down?"
+
+| Priority | Feature | Why it made v1 |
+|---|---|---|
+| High | Faceted filters, search, and chips | Without these, the tool is just an inventory |
+| High | Clickable stat cards | Turns common queries into single clicks |
+| High | Owner column and unassigned filter | Addresses one of the biggest triage bottlenecks |
+| Medium | Group by account, severity, or type | Helps when the number of accounts grows |
+| Medium | Side panel with evidence | Reduces the need to switch to the cloud console |
+| Medium | Age colour-coding and sorting | Helps identify findings that have been sitting for weeks |
+| Medium | Assignment and notifications | Makes sure findings reach the people responsible for fixing them |
+| Low | Bulk select and assign/suppress | Useful once the list is trustworthy enough for bulk actions |
+
+What I left out for now: saved views, custom severity overrides, MTTR trend charts, and ticket-system synchronisation.
+
+These are useful features, particularly for Marcus and the management team, but they don't solve the immediate morning triage problem. I'd rather make finding ownership and remediation work reliably before adding more reporting features.
+
+---
+
+## How I'd measure success
+
+I'd look at three things: whether people use it, whether it changes what they do, and whether it improves outcomes.
+
+The targets below are for the first 90 days, measured against a baseline captured before launch.
+
+### Adoption
 
 - 80% or more of daily-active security engineers use the dashboard as their first posture tool.
-- Median time to first filter is under 15 seconds.
-- Group-by is used in at least 40% of sessions.
+- Median time to first filter under 15 seconds.
+- Group-by used in at least 40% of sessions.
 
-Behaviour Change
+### Behaviour change
 
-- Time to shortlist: under 60 seconds from landing on the dashboard to a filtered list of ten or fewer owned findings.
-- Findings assigned within seven days: improve from around 60% to at least 85%.
-- At least 70% of triage sessions start from a filtered view.
-- 100% of accepted-risk closures go through the dashboard.
-- At least 99% of eligible assignment notifications are successfully delivered.
+- Time to shortlist: landing on the dashboard to a filtered list of ten or fewer owned findings, under 60 seconds.
+- Findings with an owner assigned within seven days: from around 60% to 85% or higher.
+- At least 70% of triage sessions start from a filtered view instead of the full list.
+- 100% of accepted-risk closures go through the dashboard, not through side channels.
+- Assignment notifications successfully delivered for at least 99% of eligible assignment events.
 
-Outcomes
+### Outcomes
 
-- Median age of open Critical and High findings drops by 30%.
-- Mean time to remediate critical findings stays under 72 hours.
-- At least 50% of findings are resolved without leaving the side panel by day 90.
+- Median age of open Critical and High findings drops by 30% from baseline.
+- Mean time to remediate (MTTR) for critical findings stays under 72 hours.
+- At least 50% of findings get resolved without leaving the side panel, by day 90. This is a proxy for whether the evidence and remediation guidance are sufficient.
 
-Guardrails
+### Things I'd watch to make sure nothing goes wrong
 
-- False-suppression rate stays under 5%.
-- Filter abandonment stays under 10%.
-- Duplicate finding rate remains low.
-- Failed assignment notifications are monitored and retried.
+- False-suppression rate (findings reopened after being suppressed) stays under 5%.
+- Filter abandonment (sessions that end with no filters applied and no rows opened) stays under 10%.
+- Duplicate finding rate stays low.
+- Assignment notifications that fail to reach their intended users are monitored and retried.
 
-These metrics can be measured through event logging on filter application, stat card clicks, group-by changes, finding opens, assignments, notifications, and bulk actions.
+These metrics can be measured through event logging on filter application and removal, stat card clicks, group-by changes, row and panel opens, assignments, notifications, and bulk actions.
 
-Joining these events to the finding lifecycle on the backend helps measure whether the product actually improves remediation rather than simply displaying security information.
-
----
-
-10. Current Prototype vs. Production Architecture
-
-The current prototype demonstrates the product experience. It does not yet have live cloud integrations or a production backend.
-
-Capability| Current prototype| Proposed production version
-Dashboard and filtering| Working with mock data| Connected to backend API
-Search and grouping| Working with mock data| Uses real findings
-Finding detail panel| Demonstrates intended experience| Displays provider evidence and remediation
-Ownership| Demonstrated in UI| Persisted in database
-Assignment| UI-level demonstration| Backend updates ownership and history
-Notifications| Not connected| In-app and optional email
-AWS, Azure, GCP| Mock findings| Real provider integrations
-Live updates| Not connected| Event-driven updates
-Audit history| Demonstrated conceptually| Persistent audit logs
-
-The production architecture described above is the proposed next step. It requires cloud accounts, appropriate permissions, backend services, authentication, and persistent storage.
+Joining these events to the finding lifecycle on the backend gives a much better picture of whether the product is actually helping teams fix issues, rather than simply displaying them.
 
 ---
 
-11. Running Locally
+## Current prototype vs. production version
 
-The current prototype is a single HTML file with no build step or external dependencies.
+It's important to separate what works in the current prototype from what is part of the proposed production architecture.
 
+| Capability | Current prototype | Production version |
+|---|---|---|
+| Dashboard and filtering | Working with mock data | Connected to backend API |
+| Search and grouping | Working with mock data | Uses real findings |
+| Finding detail panel | Demonstrates the intended experience | Displays provider evidence and remediation |
+| Ownership | Demonstrated in the UI | Persisted in the database |
+| Assignment | UI-level demonstration | Backend updates ownership and assignment history |
+| Notifications | Not connected to a notification service | In-app and optional email notifications |
+| AWS, Azure, GCP | Mock findings | Real provider integrations |
+| Live updates | Not connected | Event-driven updates |
+| Audit history | Demonstrated conceptually | Persistent and searchable audit logs |
+
+The current prototype is a single HTML file with no backend or external dependencies. It demonstrates the product experience, not a live cloud security integration.
+
+The production architecture described above is the proposed next step. It would require cloud accounts, appropriate permissions, backend services, authentication, and persistent storage.
+
+---
+
+## Running it locally
+
+No build step or dependencies are required for the current prototype.
+
+```bash
 git clone https://github.com/<your-username>/<repo-name>.git
 cd <repo-name>
 
@@ -446,42 +453,27 @@ xdg-open index.html
 
 # Windows
 start index.html
+```
 
 ---
 
-12. Repository Structure
+## What's in this repo
 
-cloud-posture-dashboard/
-│
-├── index.html
-└── README.md
+| File | What it is |
+|---|---|
+| `index.html` | The complete self-contained frontend prototype |
+| `README.md` | Product overview, design decisions, and proposed architecture |
 
-File| Description
-"index.html"| Complete self-contained frontend prototype
-"README.md"| Product overview, design decisions, and proposed architecture
+The current data is mocked in a JavaScript array. The intention is to replace that data source with a backend API while keeping the dashboard experience largely unchanged.
 
-The current findings are mocked in a JavaScript array. The intention is to replace that data source with a backend API while keeping the dashboard experience largely unchanged.
-
-Companion projects — Alert Triage Workflow and IAM Permissions Explorer — build on the same severity, ownership, and investigation model.
+Companion pieces for this project — Alert Triage Workflow and IAM Permissions Explorer — build on the same severity, ownership, and investigation model.
 
 ---
 
-13. References
-
-Official cloud provider documentation:
-
-- "AWS Security Hub" (https://docs.aws.amazon.com/securityhub/)
-- "AWS Config" (https://docs.aws.amazon.com/config/)
-- "Microsoft Defender for Cloud" (https://learn.microsoft.com/en-us/azure/defender-for-cloud/)
-- "Azure Resource Graph" (https://learn.microsoft.com/en-us/azure/governance/resource-graph/)
-- "Google Cloud Security Command Center" (https://cloud.google.com/security-command-center/docs)
-
----
-
-Final Thoughts
+## Final thought
 
 I wanted to approach this as more than another cloud security dashboard.
 
 The value isn't just showing a team that thousands of misconfigurations exist. It's helping them understand which issues matter, how widely they affect the environment, who should take responsibility, and whether the problem has actually been fixed.
 
-The prototype focuses on making that first triage decision quick. The proposed architecture takes the same idea into a multi-cloud environment where findings, ownership, notifications, and remediation can be managed in one place.
+The prototype focuses on making that first triage decision quick. The proposed architecture takes the same idea into a multi-cloud environment where findings, ownership, notifications, and remediation can all be managed in one place.
